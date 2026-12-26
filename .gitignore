@@ -1,0 +1,6 @@
+bin/
+obj/
+publish/
+instalador/saida/
+.vs/
+*.user

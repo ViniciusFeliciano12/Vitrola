@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#141210"><title>Vitrola</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;min-height:100dvh;background:#141210;color:#f4efe8;font:16px system-ui,sans-serif;display:flex;flex-direction:column;gap:18px;
+    padding:18px 18px calc(18px + env(safe-area-inset-bottom));max-width:480px;margin-inline:auto;touch-action:manipulation;user-select:none}
+  form{display:flex;gap:8px} input[type=search]{flex:1;min-width:0;font:inherit;padding:12px 16px;border:0;border-radius:12px;background:#28241f;color:inherit;user-select:text}
+  button{font:inherit;border:0;border-radius:12px;background:#28241f;color:inherit;padding:12px 16px;min-height:48px}
+  button:active{background:#4a4238} button:focus-visible,input:focus-visible{outline:2px solid #ffb03a}
+  #now{display:flex;gap:14px;align-items:center;min-height:88px}
+  #art{width:88px;height:88px;border-radius:10px;object-fit:cover;background:#28241f;flex:none}
+  #title{font-size:19px;font-weight:650;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  #artist{color:#b8ada0;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #now>div{min-width:0}
+  #seek{width:100%;accent-color:#ffb03a;margin:0} .times{display:flex;justify-content:space-between;color:#b8ada0;font-size:13px;font-variant-numeric:tabular-nums}
+  .row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px} svg{width:26px;height:26px;fill:currentColor;display:block;margin:auto}
+  #play{background:#ffb03a;color:#141210} #pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:auto} #pad button{min-height:60px}
+  #msg{color:#ffb03a;text-align:center;min-height:1.3em;font-size:14px}
+</style></head><body>
+<form id="f"><input id="q" type="search" placeholder="Buscar música ou artista" aria-label="Buscar" enterkeyhint="search"><button>Buscar</button></form>
+<div id="now"><img id="art" alt=""><div><div id="title">Nada tocando</div><div id="artist"></div></div></div>
+<div><input id="seek" type="range" min="0" max="1" value="0" aria-label="Posição"><div class="times"><span id="t">0:00</span><span id="d">0:00</span></div></div>
+<div class="row">
+  <button data-c="previous" aria-label="Anterior"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zm12 0v14L9 12z"/></svg></button>
+  <button data-c="toggle" id="play" aria-label="Tocar ou pausar"><svg viewBox="0 0 24 24"><path id="pi" d="M7 4v16l13-8z"/></svg></button>
+  <button data-c="next" aria-label="Próxima"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM6 5l9 7-9 7z"/></svg></button>
+  <button data-c="volumeDown">Vol −</button><button data-c="mute">Mudo</button><button data-c="volumeUp">Vol +</button>
+</div>
+<div id="msg" role="status"></div>
+<div id="pad" aria-label="Navegar na tela do PC">
+  <button data-c="back">Voltar</button><button data-c="up" aria-label="Cima">▲</button><button data-c="menu">Opções</button>
+  <button data-c="left" aria-label="Esquerda">◀</button><button data-c="ok">OK</button><button data-c="right" aria-label="Direita">▶</button>
+  <button data-c="home">Início</button><button data-c="down" aria-label="Baixo">▼</button><span></span>
+</div>
+<script>
+const $=i=>document.getElementById(i);
+let key=location.hash.slice(1),dragging=false;
+try{ if(key)localStorage.key_=key; else key=localStorage.key_||''; }catch{}
+const fmt=s=>{s=Math.max(0,Math.floor(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+async function send(name,arg){
+  try{
+    const r=await fetch('/api',{method:'POST',headers:{'X-Key':key,'Content-Type':'application/json'},body:JSON.stringify({name,arg})});
+    if(r.status===401){$('msg').textContent='Leia o QR code de novo: no Vitrola, aperte F1.';return}
+    if(!r.ok)throw 0;
+    $('msg').textContent='';show(await r.json());
+  }catch{$('msg').textContent='Sem conexão com o PC. O Vitrola está aberto?'}
+}
+function show(s){
+  if(!s||s.paused===undefined)return;
+  $('title').textContent=s.ad?'Anúncio':s.title||'Nada tocando';$('artist').textContent=s.artist||'';
+  if(s.art&&$('art').src!==s.art)$('art').src=s.art; $('art').style.visibility=s.art?'visible':'hidden';
+  $('pi').setAttribute('d',s.paused?'M7 4v16l13-8z':'M6 4h4v16H6zm8 0h4v16h-4z');
+  $('seek').max=s.duration||1;$('d').textContent=fmt(s.duration);
+  if(!dragging){$('seek').value=s.time||0;$('t').textContent=fmt(s.time)}
+}
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>send(b.dataset.c));
+$('seek').oninput=()=>{dragging=true;$('t').textContent=fmt(+$('seek').value)};
+$('seek').onchange=()=>{dragging=false;send('seek',+$('seek').value)};
+$('f').onsubmit=e=>{e.preventDefault();const q=$('q').value.trim();if(q){send('search',q);$('q').blur()}};
+(async function poll(){ if(!document.hidden&&!dragging)await send('state'); setTimeout(poll,1000)})();
+</script></body></html>
