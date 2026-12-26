@@ -58,3 +58,7 @@ baixa o compilador do Inno Setup para `obj`, sem instalá-lo. O instalador não 
 - `Web/inject.js`: navegação por direcional, controle, atalhos e painel de ajuda.
 
 Login e cookies ficam em `%LOCALAPPDATA%\Vitrola`.
+
+## Licença
+
+[MIT](LICENSE). Vale para o código do Vitrola, não para o YouTube Music nem para o conteúdo exibido nele.
