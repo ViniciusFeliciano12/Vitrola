@@ -2,7 +2,10 @@ using Microsoft.UI.Windowing;
 
 namespace Vitrola;
 
-/// <summary>Janela única do app: liga o YouTube Music (WebView2) ao controle remoto do celular.</summary>
+/// <summary>
+/// Janela principal: liga o YouTube Music (WebView2) ao controle remoto do celular.
+/// Fechá-la só a esconde: a música e o celular continuam, e o app fica no ícone ao lado do relógio.
+/// </summary>
 public class MainWindow : Window
 {
     private static readonly string DataDir =
@@ -10,6 +13,7 @@ public class MainWindow : Window
 
     private readonly RemoteServer _remote;
     private readonly MusicView _music;
+    private TrayIcon? _tray;
 
     public static MainWindow? Current { get; private set; }
 
@@ -25,13 +29,13 @@ public class MainWindow : Window
         _remote.Start();
 
         _music = new MusicView(_remote, Path.Combine(DataDir, "WebView2"));
-        _music.ExitRequested += () => Application.Current?.Quit();
+        _music.ExitRequested += Exit;
         _music.FullscreenRequested += () => SetFullscreen(!IsFullscreen);
         Page = new ContentPage { Content = _music, BackgroundColor = Colors.Black, Padding = 0 };
 
         _remote.Command = (name, arg) => Dispatcher.DispatchAsync(() => _music.CommandAsync(name, arg));
         Activated += OnFirstActivated;
-        Destroying += (_, _) => _remote.Dispose();
+        Destroying += (_, _) => { _tray?.Dispose(); _remote.Dispose(); };
     }
 
     private Microsoft.UI.Xaml.Window? Native => Handler?.PlatformView as Microsoft.UI.Xaml.Window;
@@ -44,7 +48,36 @@ public class MainWindow : Window
         Activated -= OnFirstActivated;
         if (Native is not { } window) return;
         window.ExtendsContentIntoTitleBar = false;
+        _tray = new TrayIcon(WinRT.Interop.WindowNative.GetWindowHandle(window), BringToFront,
+            ("Abrir o Vitrola", BringToFront),
+            null,
+            ("Tocar / pausar", () => _ = _music.CommandAsync("toggle", null)),
+            ("Próxima", () => _ = _music.CommandAsync("next", null)),
+            ("Anterior", () => _ = _music.CommandAsync("previous", null)),
+            null,
+            ("Sair", Exit));
+        window.AppWindow.Closing += (appWindow, args) =>
+        {
+            args.Cancel = true;
+            appWindow.Hide();
+            ExplainTrayOnce();
+        };
         if (Environment.GetCommandLineArgs().Contains("--tela-cheia")) SetFullscreen(true);
+    }
+
+    private void ExplainTrayOnce()
+    {
+        var shown = Path.Combine(DataDir, "aviso-bandeja");
+        if (File.Exists(shown)) return;
+        File.WriteAllText(shown, "");
+        _tray?.Notify("O Vitrola continua aberto", "A música e o controle pelo celular seguem funcionando. Para encerrar, clique com o botão direito neste ícone e escolha Sair.");
+    }
+
+    private void Exit()
+    {
+        _tray?.Dispose(); // senão o ícone fica até o mouse passar por cima
+        _tray = null;
+        Application.Current?.Quit();
     }
 
     private void SetFullscreen(bool on) =>
@@ -53,6 +86,7 @@ public class MainWindow : Window
     public void BringToFront()
     {
         if (Native is not { } window) return;
+        window.AppWindow.Show();
         if (window.AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized } p) p.Restore();
         window.Activate();
         Vitrola.Native.SetForegroundWindow(WinRT.Interop.WindowNative.GetWindowHandle(window));

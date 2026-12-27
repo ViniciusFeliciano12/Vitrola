@@ -39,7 +39,11 @@ public partial class MusicViewHandler() : ViewHandler<MusicView, WebView2>(ViewM
     private async Task StartAsync(WebView2 web)
     {
         var env = await CoreWebView2Environment.CreateWithOptionsAsync(null, VirtualView.ProfileDir,
-            new CoreWebView2EnvironmentOptions { AdditionalBrowserArguments = "--autoplay-policy=no-user-gesture-required" });
+            new CoreWebView2EnvironmentOptions
+            {
+                // O segundo: após 5 min escondida e em pausa, a página só acordaria 1 vez por minuto e o celular pareceria travado.
+                AdditionalBrowserArguments = "--autoplay-policy=no-user-gesture-required --disable-features=IntensiveWakeUpThrottling",
+            });
         await web.EnsureCoreWebView2Async(env);
 
         var core = web.CoreWebView2;

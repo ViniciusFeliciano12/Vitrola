@@ -18,10 +18,13 @@
 
     <ApplicationTitle>Vitrola</ApplicationTitle>
     <ApplicationId>br.vitrola.app</ApplicationId>
-    <ApplicationDisplayVersion>0.1.0</ApplicationDisplayVersion>
-    <ApplicationVersion>1</ApplicationVersion>
+    <ApplicationDisplayVersion>0.2.0</ApplicationDisplayVersion>
+    <ApplicationVersion>2</ApplicationVersion>
+    <Version>$(ApplicationDisplayVersion)</Version>
+    <UrlAtualizacao>https://api.github.com/repos/ViniciusFeliciano12/Vitrola/releases/latest</UrlAtualizacao>
   </PropertyGroup>
   <ItemGroup>
+    <AssemblyMetadata Include="UrlAtualizacao" Value="$(UrlAtualizacao)" />
     <MauiIcon Include="Resources\AppIcon\appicon.svg" Color="#0F0F0F" />
     <EmbeddedResource Include="Web\inject.js" LogicalName="inject.js" />
     <EmbeddedResource Include="Web\offline.html" LogicalName="offline.html" />

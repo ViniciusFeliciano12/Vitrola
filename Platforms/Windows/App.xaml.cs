@@ -3,7 +3,6 @@ namespace Vitrola.WinUI;
 public partial class App : MauiWinUIApplication
 {
     private static EventWaitHandle? _showSignal;
-    private static Mutex? _running; // o instalador consulta este nome para pedir que o app seja fechado
 
     public App()
     {
@@ -15,10 +14,10 @@ public partial class App : MauiWinUIApplication
             Environment.Exit(0);
         }
 
-        _running = new Mutex(false, @"Local\Vitrola.Running");
+        Instance.Start();
         InitializeComponent();
         ThreadPool.RegisterWaitForSingleObject(_showSignal, (_, _) =>
-            MainWindow.Current?.Dispatcher.Dispatch(MainWindow.Current.BringToFront),
+            Vitrola.App.Current?.Dispatcher.Dispatch(Vitrola.App.ShowExisting),
             null, Timeout.Infinite, executeOnlyOnce: false);
     }
 

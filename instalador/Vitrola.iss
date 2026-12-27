@@ -49,6 +49,8 @@ Name: "{autodesktop}\{#App}"; Filename: "{app}\programa\Vitrola.exe"; Tasks: des
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=all program=""{app}\programa\Vitrola.exe"""; Flags: runhidden; Check: IsAdminInstallMode
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""{#Regra}"" dir=in action=allow program=""{app}\programa\Vitrola.exe"" protocol=TCP localport={#Porta} remoteip=LocalSubnet profile=any"; Flags: runhidden; Tasks: celular
 Filename: "{app}\programa\Vitrola.exe"; Description: "{cm:LaunchProgram,{#App}}"; Flags: nowait postinstall skipifsilent runasoriginaluser
+; Atualizacao iniciada pelo proprio app (Updater.cs): reabre ao terminar.
+Filename: "{app}\programa\Vitrola.exe"; Parameters: "{param:REABRIR}"; Flags: nowait runasoriginaluser; Check: IsSelfUpdate
 
 [UninstallRun]
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=all program=""{app}\programa\Vitrola.exe"""; Flags: runhidden; RunOnceId: "firewall"; Check: IsAdminInstallMode
@@ -57,6 +59,26 @@ Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=
 const
   WebView2Key = 'Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}';
   WebView2Url = 'https://go.microsoft.com/fwlink/p/?LinkId=2124703';
+
+function IsSelfUpdate: Boolean;
+begin
+  Result := ExpandConstant('{param:REABRIR}') <> '';
+end;
+
+{ Avisa ao Vitrola que a instalacao foi autorizada e espera ele fechar. Nomes em Instance.cs. }
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  I: Integer;
+begin
+  Result := '';
+  CreateMutex('Local\Vitrola.Setup');
+  for I := 1 to 100 do
+  begin
+    if not CheckForMutexes('Local\Vitrola.Process') then Exit;
+    Sleep(100);
+  end;
+  Result := 'O Vitrola ainda está aberto. Feche-o e tente de novo.';
+end;
 
 function HasVersion(Root: Integer; Key: String): Boolean;
 var
