@@ -13,6 +13,7 @@ public partial class MusicViewHandler() : ViewHandler<MusicView, WebView2>(ViewM
     private const string HomeUrl = "https://music.youtube.com/";
 
     private bool _showingOffline;
+    private DispatcherTimer? _audioTimer;
 
     private CoreWebView2? Core => PlatformView?.CoreWebView2;
 
@@ -32,6 +33,7 @@ public partial class MusicViewHandler() : ViewHandler<MusicView, WebView2>(ViewM
 
     protected override void DisconnectHandler(WebView2 platformView)
     {
+        _audioTimer?.Stop();
         platformView.Close();
         base.DisconnectHandler(platformView);
     }
@@ -41,8 +43,9 @@ public partial class MusicViewHandler() : ViewHandler<MusicView, WebView2>(ViewM
         var env = await CoreWebView2Environment.CreateWithOptionsAsync(null, VirtualView.ProfileDir,
             new CoreWebView2EnvironmentOptions
             {
-                // O segundo: após 5 min escondida e em pausa, a página só acordaria 1 vez por minuto e o celular pareceria travado.
-                AdditionalBrowserArguments = "--autoplay-policy=no-user-gesture-required --disable-features=IntensiveWakeUpThrottling",
+                // IntensiveWakeUpThrottling: após 5 min escondida e em pausa, a página só acordaria 1 vez por minuto e o celular
+                // pareceria travado. HardwareMediaKeyHandling: cartão e teclas de mídia do WebView2; quem cuida disso é o MediaCard.
+                AdditionalBrowserArguments = "--autoplay-policy=no-user-gesture-required --disable-features=IntensiveWakeUpThrottling,HardwareMediaKeyHandling",
             });
         await web.EnsureCoreWebView2Async(env);
 
@@ -66,6 +69,15 @@ public partial class MusicViewHandler() : ViewHandler<MusicView, WebView2>(ViewM
         core.NavigationCompleted += OnNavigationCompleted;
         core.WebMessageReceived += OnWebMessage;
 
+        // Enquanto toca, repete: trocar de fone ou caixa de som cria outra sessão de áudio, sem nome.
+        _audioTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        _audioTimer.Tick += (_, _) => NameAudio(env);
+        core.IsDocumentPlayingAudioChanged += (sender, _) =>
+        {
+            NameAudio(env);
+            if (sender.IsDocumentPlayingAudio) _audioTimer.Start(); else _audioTimer.Stop();
+        };
+
         var remote = VirtualView.Remote;
         await core.AddScriptToExecuteOnDocumentCreatedAsync(Resource("inject.js")
             .Replace("\"__CONFIG__\"", JsonSerializer.Serialize(new { remoteUrl = remote.Url, qr = remote.QrRows() })));
@@ -73,6 +85,9 @@ public partial class MusicViewHandler() : ViewHandler<MusicView, WebView2>(ViewM
         core.Navigate(HomeUrl);
         FocusWeb();
     }
+
+    private static void NameAudio(CoreWebView2Environment env) =>
+        AudioIdentity.Apply(env.GetProcessInfos().Select(p => (int)p.ProcessId).ToHashSet());
 
     public void FocusWeb() => PlatformView?.Focus(FocusState.Programmatic);
 
@@ -140,6 +155,7 @@ public partial class MusicViewHandler() : ViewHandler<MusicView, WebView2>(ViewM
                 case "fullscreen": VirtualView?.RequestFullscreen(); break;
                 case "retry": sender.Navigate(HomeUrl); break;
                 case "exit": VirtualView?.RequestExit(); break;
+                case "media": VirtualView?.UpdateMedia(doc.RootElement.GetProperty("state")); break;
             }
         }
         catch (Exception ex) when (ex is JsonException or KeyNotFoundException or InvalidOperationException) { }

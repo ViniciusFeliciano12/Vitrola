@@ -88,6 +88,7 @@ A versão 0.1.0 não tem launcher: quem a usa precisa instalar a seguinte manual
 - `Instance.cs`: sinais trocados com o instalador durante a atualização.
 - `MainWindow.cs`: janela e ligação entre o player e o celular.
 - `TrayIcon.cs`: ícone ao lado do relógio.
+- `AudioIdentity.cs` / `MediaCard.cs`: nome e ícone no mixer de volume; cartão e teclas de mídia do Windows.
 - `MusicView.cs` / `MusicViewHandler.cs`: WebView2, sites permitidos (YouTube Music e login do Google).
 - `RemoteServer.cs` / `Web/remote.html`: controle remoto do celular (TCP 47322).
 - `Web/inject.js`: navegação por direcional, controle, atalhos e painel de ajuda.

@@ -56,6 +56,9 @@ public class MainWindow : Window
             ("Anterior", () => _ = _music.CommandAsync("previous", null)),
             null,
             ("Sair", Exit));
+        var media = new MediaCard(WinRT.Interop.WindowNative.GetWindowHandle(window),
+            (name, arg) => Dispatcher.DispatchAsync(() => _music.CommandAsync(name, arg)));
+        _music.MediaChanged += media.Update;
         window.AppWindow.Closing += (appWindow, args) =>
         {
             args.Cancel = true;

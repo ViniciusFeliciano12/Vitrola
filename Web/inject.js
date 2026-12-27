@@ -30,6 +30,14 @@
       paused: !v?.src || v.paused, ad: !!player()?.classList.contains('ad-showing'),
     };
   }
+  // Mantém o cartão de mídia do Windows em dia: a cada mudança e, tocando, a cada 5 s pela posição.
+  let sentMedia = '', sentAt = 0;
+  setInterval(() => {
+    const s = state(), key = JSON.stringify([s.title, s.artist, s.art, s.duration, s.paused]);
+    if (key === sentMedia && (s.paused || Date.now() - sentAt < 5000)) return;
+    sentMedia = key; sentAt = Date.now();
+    webview.postMessage({ type: 'media', state: s });
+  }, 1000);
   // Navegação interna do site: trocar location recarregaria a página e pararia a música.
   function goTo(endpoint) {
     $('ytmusic-app')?.dispatchEvent(new CustomEvent('yt-navigate', { bubbles: true, composed: true, detail: { endpoint } }));
@@ -178,6 +186,7 @@
   const ACTIONS = {
     up: () => move('up'), down: () => move('down'), left: () => move('left'), right: () => move('right'),
     ok: activate, back, menu: openMenu, home, toggle,
+    play: () => { if (video()?.paused) toggle(); }, pause: () => { if (video()?.paused === false) toggle(); },
     next: () => barButton('next-button'), previous: () => barButton('previous-button'),
     forward: () => seekTo((video()?.currentTime || 0) + 10), rewind: () => seekTo((video()?.currentTime || 0) - 10),
     seek: (arg) => seekTo(Number(arg)), search,
