@@ -16,16 +16,17 @@
     <WindowsPackageType>None</WindowsPackageType>
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
 
+    <!-- Os SVG ao lado, já desenhados de 16 a 256 px (até 24 px, o appicon_pequeno). O MAUI geraria só o de 64 px. -->
+    <ApplicationIcon>Resources\AppIcon\appicon.ico</ApplicationIcon>
     <ApplicationTitle>Vitrola</ApplicationTitle>
     <ApplicationId>br.vitrola.app</ApplicationId>
-    <ApplicationDisplayVersion>0.2.1</ApplicationDisplayVersion>
-    <ApplicationVersion>3</ApplicationVersion>
+    <ApplicationDisplayVersion>0.2.2</ApplicationDisplayVersion>
+    <ApplicationVersion>4</ApplicationVersion>
     <Version>$(ApplicationDisplayVersion)</Version>
     <UrlAtualizacao>https://api.github.com/repos/ViniciusFeliciano12/Vitrola/releases/latest</UrlAtualizacao>
   </PropertyGroup>
   <ItemGroup>
     <AssemblyMetadata Include="UrlAtualizacao" Value="$(UrlAtualizacao)" />
-    <MauiIcon Include="Resources\AppIcon\appicon.svg" Color="#0F0F0F" />
     <EmbeddedResource Include="Web\inject.js" LogicalName="inject.js" />
     <EmbeddedResource Include="Web\offline.html" LogicalName="offline.html" />
     <EmbeddedResource Include="Web\remote.html" LogicalName="remote.html" />

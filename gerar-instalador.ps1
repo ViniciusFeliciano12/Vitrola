@@ -19,7 +19,7 @@ if (Test-Path $origem) { Remove-Item $origem -Recurse -Force }
 dotnet publish "$PSScriptRoot\Vitrola.csproj" -c Release --self-contained true -o $origem
 if ($LASTEXITCODE) { throw 'Falha ao publicar o app.' }
 
-$icone = Get-ChildItem "$PSScriptRoot\obj\Release" -Recurse -Filter appicon.ico | Select-Object -First 1 -ExpandProperty FullName
+$icone = "$PSScriptRoot\Resources\AppIcon\appicon.ico"
 & "$inno\tools\ISCC.exe" /Qp "/DVersao=$versao" "/DOrigem=$origem" "/DIcone=$icone" "$PSScriptRoot\instalador\Vitrola.iss"
 if ($LASTEXITCODE) { throw 'Falha ao gerar o instalador.' }
 Get-Item "$PSScriptRoot\instalador\saida\Vitrola-$versao-instalador.exe"
