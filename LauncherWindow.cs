@@ -95,8 +95,8 @@ public class LauncherWindow : Window
         _skipButton.IsEnabled = false;
         _skipButton.Opacity = 0;
         _status.Text = $"Instalando a versão {release.Version}";
-        _detail.Text = "Se o Windows pedir permissão, escolha Sim.";
-        if (await Updater.InstallAsync(installer, args.Contains("--tela-cheia") ? Updated + " --tela-cheia" : Updated))
+        _detail.Text = Updater.IsAllUsersInstall ? "Se o Windows pedir permissão, escolha Sim. É a última vez." : "O Vitrola reabre ao terminar.";
+        if (await Updater.InstallAsync(installer, args.Contains("--tela-cheia") ? Updated + " --tela-cheia" : Updated, ShowProgress))
             Environment.Exit(0);
 
         _status.Text = "A atualização não foi instalada";

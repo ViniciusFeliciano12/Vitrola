@@ -14,6 +14,9 @@ internal static class Native
     [DllImport("user32.dll")]
     public static extern bool SetForegroundWindow(nint window);
 
+    [DllImport("user32.dll")]
+    public static extern bool AllowSetForegroundWindow(int process);
+
     public static void TapKey(byte key)
     {
         keybd_event(key, 0, 0, 0);

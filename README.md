@@ -11,7 +11,8 @@ Requer Windows 10 (1809 ou mais novo) ou 11, de 64 bits.
 
 1. Abra o [release mais recente](https://github.com/ViniciusFeliciano12/Vitrola/releases/latest) e baixe o `Vitrola-<versão>-instalador.exe`.
 2. Execute-o. O instalador não tem assinatura digital: se o Windows avisar, clique em **Mais informações** e **Executar assim mesmo**.
-3. Mantenha marcada a opção do celular, se quiser usá-lo como controle remoto.
+3. Mantenha marcada a opção do celular, se quiser usá-lo como controle remoto. Só ela pede permissão de administrador, uma vez,
+   para criar uma regra no firewall; o Vitrola em si é instalado só para o seu usuário.
 
 Não é preciso instalar mais nada: o .NET vem junto e o WebView2 é baixado se faltar. As próximas versões chegam pela
 [atualização automática](#atualização-automática).
@@ -70,7 +71,7 @@ baixa o compilador do Inno Setup para `obj`, sem instalá-lo.
 ## Atualização automática
 
 Ao abrir, o launcher consulta o release mais recente do GitHub. Se for mais novo, baixa o instalador, confere o SHA-256
-publicado pelo GitHub, instala e reabre o app; o Windows pede permissão de administrador. Sem internet, ou com **Agora não**,
+publicado pelo GitHub, instala em segundo plano, com o progresso na própria tela de abertura, e reabre o app. Sem internet, ou com **Agora não**,
 abre a versão instalada. Só a versão instalada se atualiza, não a pasta `publish`. A verificação acontece apenas quando o
 app é aberto: se ele já está ao lado do relógio, use **Sair** e abra de novo.
 
@@ -79,8 +80,6 @@ Para publicar uma versão:
 1. Aumente `ApplicationDisplayVersion` em `Vitrola.csproj` e execute `gerar-instalador.ps1`.
 2. No GitHub, crie um release com a tag `v<versão>` (por exemplo, `v0.2.0`), que não seja rascunho nem pré-lançamento.
 3. Anexe o `Vitrola-<versão>-instalador.exe`, sem mudar o nome.
-
-A versão 0.1.0 não tem launcher: quem a usa precisa instalar a seguinte manualmente, uma vez.
 
 ## Código
 

@@ -20,8 +20,8 @@
     <ApplicationIcon>Resources\AppIcon\appicon.ico</ApplicationIcon>
     <ApplicationTitle>Vitrola</ApplicationTitle>
     <ApplicationId>br.vitrola.app</ApplicationId>
-    <ApplicationDisplayVersion>0.2.2</ApplicationDisplayVersion>
-    <ApplicationVersion>4</ApplicationVersion>
+    <ApplicationDisplayVersion>0.3.0</ApplicationDisplayVersion>
+    <ApplicationVersion>5</ApplicationVersion>
     <Version>$(ApplicationDisplayVersion)</Version>
     <UrlAtualizacao>https://api.github.com/repos/ViniciusFeliciano12/Vitrola/releases/latest</UrlAtualizacao>
   </PropertyGroup>

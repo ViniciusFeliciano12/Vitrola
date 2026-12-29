@@ -78,32 +78,54 @@ public static class Updater
         return path;
     }
 
+    /// <summary>Instalado para todos os usuários, como até a 0.2.2: atualizar pede administrador, e o instalador passa o app para a pasta do usuário.</summary>
+    public static bool IsAllUsersInstall { get; } = AppContext.BaseDirectory.StartsWith(
+        Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles) + "\\", StringComparison.OrdinalIgnoreCase);
+
     /// <summary>
-    /// Executa o instalador. Devolve true quando ele já tem permissão e espera este processo terminar;
-    /// false se foi recusado ou falhou antes disso. O instalador reabre o app no final.
+    /// Roda o instalador oculto. Ele extrai a versão nova ao lado desta, informando a porcentagem.
+    /// True: só falta trocar as pastas, e o app deve fechar já (o instalador o reabre).
+    /// False: a permissão foi recusada ou ele falhou, e o app segue na versão atual.
     /// </summary>
-    public static async Task<bool> InstallAsync(string installer, string reopenArgs)
+    public static async Task<bool> InstallAsync(string installer, string reopenArgs, Action<double> progress)
     {
-        var programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
         var app = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, ".."));
-        var mode = AppContext.BaseDirectory.StartsWith(programFiles + "\\", StringComparison.OrdinalIgnoreCase) ? "/ALLUSERS" : "/CURRENTUSER";
+        var percentFile = Path.Combine(Folder, "progresso");
         Instance.ReleaseRunning(); // senão o instalador pediria para fechar o app
         try
         {
             using var setup = Process.Start(new ProcessStartInfo(installer)
             {
                 UseShellExecute = true,
-                Arguments = $"/SILENT /SUPPRESSMSGBOXES /NORESTART /NOCANCEL {mode} \"/DIR={app}\" \"/REABRIR={reopenArgs}\"",
+                WorkingDirectory = Folder, // herdar a pasta do app a deixaria presa
+                Arguments = $"/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /ATUALIZAR=2 /PROGRESSO=\"{percentFile}\" " +
+                            $"{(IsAllUsersInstall ? "/ALLUSERS" : "/CURRENTUSER")} \"/DIR={app}\" \"/REABRIR={reopenArgs}\"",
             });
             while (setup is { HasExited: false })
             {
-                if (Instance.SetupIsWaiting()) return true;
+                if (Instance.SetupIsWaiting())
+                {
+                    Native.AllowSetForegroundWindow(-1); // para a versão nova abrir na frente
+                    return true;
+                }
+                if (ReadPercent(percentFile) is { } percent) progress(percent / 100.0);
                 await Task.Delay(150);
             }
         }
         catch (Win32Exception) { }
         Instance.HoldRunning();
         return false;
+    }
+
+    private static int? ReadPercent(string file)
+    {
+        try
+        {
+            using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var reader = new StreamReader(stream);
+            return int.TryParse(reader.ReadToEnd(), out var percent) ? Math.Clamp(percent, 0, 100) : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; } // ainda não criado
     }
 
     private static void CleanUp()
